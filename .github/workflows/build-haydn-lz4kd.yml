@@ -1,0 +1,55 @@
+name: Build Haydn kernel with lz4kd
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'crypto/lz4kd*'
+      - 'include/linux/lz4kd.h'
+      - '.github/workflows/build-haydn-lz4kd.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
+            /usr/local/share/powershell /usr/share/swift /opt/google
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc bison flex libssl-dev libelf-dev libdw-dev \
+            libncurses-dev dwarves kmod cpio rsync zip unzip \
+            python3-pip openssl curl git ca-certificates xz-utils lz4 \
+            clang-18 lld-18 llvm-18
+          df -h
+
+      - name: Build kernel (haydn)
+        run: |
+          export PATH=/usr/lib/llvm-18/bin:$PATH
+          bash build_device.sh haydn
+
+      - name: Verify lz4kd registered
+        run: |
+          grep -q "lz4kd" out_haydn/crypto/built-in.a 2>/dev/null && echo "lz4kd built-in OK" || echo "lz4kd not in built-in.a"
+          ls -lh out_haydn/arch/arm64/boot/Image
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: haydn-kernel-lz4kd
+          path: |
+            out_haydn/arch/arm64/boot/Image
+            out_haydn/arch/arm64/boot/Image.gz*
