@@ -7,6 +7,10 @@ on:
     paths:
       - 'crypto/lz4kd*'
       - 'include/linux/lz4kd.h'
+      - 'crypto/Makefile'
+      - 'crypto/Kconfig'
+      - 'drivers/block/zram/zcomp.c'
+      - 'arch/arm64/configs/haydn_defconfig'
       - '.github/workflows/build-haydn-lz4kd.yml'
 
 jobs:
